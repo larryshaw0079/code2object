@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Code2Object · Benchmarking and Harnessing Agentic 3D Code Generation</title>
+  <meta name="description" content="Can an agent turn reference images into editable 3D objects? Explore Code2Object-Bench, its 368 artist-authored assets, and the Blender workflow behind Code2Object-Harness.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Code2Object: Benchmarking and Harnessing Agentic 3D Code Generation">
+  <meta property="og:description" content="Explore 1,104 reconstruction tasks and follow two agents as they build, fit, and repair 3D objects in Blender.">
+  <meta property="og:image" content="https://code2object.github.io/assets/img/teaser.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/img/c2o_icon.png">
+  <script>
+    // Resolve the saved preference before the first paint. An unset preference follows the OS.
+    const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+    function applyTheme(mode) {
+      const root = document.documentElement;
+      root.dataset.mode = ['light', 'dark'].includes(mode) ? mode : 'auto';
+      root.dataset.theme = root.dataset.mode === 'auto' ? (systemTheme.matches ? 'dark' : 'light') : mode;
+    }
+    let savedMode;
+    try { savedMode = localStorage.getItem('c2o-theme'); } catch {}
+    applyTheme(savedMode);
+    systemTheme.addEventListener('change', () => applyTheme(document.documentElement.dataset.mode));
+  </script>
+  <link rel="stylesheet" href="assets/site.css">
+  <script defer src="assets/site.js"></script>
+  <script defer src="assets/results.js"></script>
+  <script defer src="assets/vendor/three.min.js"></script>
+  <script defer src="assets/aircraft.js"></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="monitor" viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="13" rx="2"/><path d="M12 17v3.5M7.5 20.5h9"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1.6V4m0 16v2.4M1.6 12H4m16 0h2.4M4.6 4.6l1.7 1.7m11.4 11.4 1.7 1.7m0-14.8-1.7 1.7M6.3 17.7l-1.7 1.7"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14a9 9 0 0 1-11-11A9.2 9.2 0 1 0 20.8 14Z"/></symbol>
+  <symbol id="document" viewBox="0 0 24 24"><path d="M5 21V3h9l5 5v13zM14 3v6h5M9 13h6m-6 4h5"/></symbol>
+  <symbol id="source" viewBox="0 0 24 24"><path d="M7 7l-5 5 5 5m10-10 5 5-5 5M14.5 4l-5 16"/></symbol>
+  <symbol id="data" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8.5" ry="3.2"/><path d="M3.5 5.5v13c0 4.2 17 4.2 17 0v-13M3.5 12c0 4.2 17 4.2 17 0"/></symbol>
+  <symbol id="cube" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7L12 2Zm0 20V12L3 7m9 5 9-5"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5L2 7Zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+  <symbol id="mesh" viewBox="0 0 24 24"><path d="m12 2 9 6-2 11-12 3-5-11L12 2Zm0 0L7 22 21 8 2 11l17 8L12 2Z"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 3.5v17L20 12Z" fill="currentColor" stroke-width="1"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+  <symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="up-right" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M3 21h18M6 17v-5m6 5V4m6 13V9" stroke-width="2.2"/></symbol>
+  <symbol id="orbit" viewBox="0 0 24 24"><path d="M5 12c0-13 14-13 14 0s-14 13-14 0ZM8 7c-10 1-10 9 0 10s15-1 15-5q0-3-6-5m-2 7 2 3-2 3"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 4H5a2 2 0 0 0-2 2v10"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.5 7M3 4v6h6"/></symbol>
+</svg>
+
+<a class="skip" href="#benchmark">Skip to the benchmark</a>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/img/c2o_icon.png" width="30" height="30" alt="">Code2Object</a>
+    <nav id="navigation" aria-label="Sections">
+      <a href="#benchmark">Benchmark</a>
+      <a href="#harness">Harness</a>
+      <a href="#walkthrough">Walkthrough</a>
+      <a href="#results">Results</a>
+      <a href="#gallery">Gallery</a>
+      <a href="#cite">Cite</a>
+    </nav>
+    <div class="theme" role="group" aria-label="Appearance">
+      <button data-mode="auto" aria-label="Use system theme" title="Follow system appearance"><svg><use href="#monitor"/></svg></button>
+      <button data-mode="light" aria-label="Light theme" title="Light"><svg><use href="#sun"/></svg></button>
+      <button data-mode="dark" aria-label="Dark theme" title="Dark"><svg><use href="#moon"/></svg></button>
+    </div>
+    <button id="menu" aria-label="Section menu" aria-controls="navigation" aria-expanded="false"><span></span><span></span></button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="intro" id="idea" aria-label="Code2Object overview">
+    <div class="hero">
+      <div class="wrap hero-layout">
+        <div class="intro-copy">
+          <p class="tag">Technical report <span>·</span> 2026</p>
+          <h1>Code<span>2Object</span></h1>
+          <p class="subtitle">Benchmarking and Harnessing<br><em>Agentic 3D Code Generation</em></p>
+          <div class="credits">
+            <p class="authors">
+              <span>Qinfeng Xiao<sup>1,2,*</sup></span>
+              <span>Chenhan Jiang<sup>2,*,‡</sup></span>
+              <span>Wenyi Li<sup>4</sup></span>
+              <span>Xinyuan Zhang<sup>2</sup></span>
+              <span>Bo Yang<sup>1,†</sup></span>
+              <span>Kit-lun Yick<sup>1,†</sup></span>
+              <span>Yirui Guan<sup>2</sup></span>
+              <span>Lifu Wang<sup>2</sup></span>
+              <span>Xiaoxue Chen<sup>2</sup></span>
+              <span>Song Tang<sup>2</sup></span>
+              <span>Jiaxin Lin<sup>2</sup></span>
+              <span>Rui Chen<sup>2</sup></span>
+            </p>
+            <p class="affiliations">
+              <span><sup>1</sup>Hong Kong Polytechnic University</span>
+              <span><sup>2</sup>Tencent Hunyuan Team</span>
+              <span><sup>4</sup>Tsinghua University</span>
+              <span><sup>5</sup>University of Chinese Academy of Sciences</span>
+            </p>
+            <p class="notes"><span><sup>*</sup>Equal contribution</span> <span><sup>†</sup>Corresponding authors</span> <span><sup>‡</sup>Project leader</span></p>
+          </div>
+          <div class="resources">
+            <a class="pill primary" href="assets/Code2Object.pdf" target="_blank" rel="noopener"><svg><use href="#document"/></svg>Paper <small>PDF</small></a>
+            <!-- Release links are configured at the top of assets/site.js. -->
+            <a class="pill" data-release="code" aria-disabled="true"><svg><use href="#source"/></svg>Code <small>Soon</small></a>
+            <a class="pill" data-release="dataset" aria-disabled="true"><svg><use href="#data"/></svg>Dataset <small>Soon</small></a>
+          </div>
+          <div class="resources secondary">
+            <a class="pill" href="#build"><svg><use href="#play"/></svg>Watch the build</a>
+            <a class="pill" href="#results"><svg><use href="#chart"/></svg>Leaderboard</a>
+          </div>
+        </div>
+
+        <div class="aircraft">
+          <div class="viewport">
+            <img id="poster" src="assets/objects/aircraft-shaded.webp" fetchpriority="high" alt="Illustration of a blue procedural airplane">
+            <canvas id="plane" hidden tabindex="0" aria-label="Illustrative procedural airplane. Drag or use arrow keys to rotate. Press Home to reset."></canvas>
+            <svg class="leaders" aria-hidden="true"></svg>
+          </div>
+          <div class="viewer-tools" hidden>
+            <div class="segmented" role="group" aria-label="Airplane display">
+              <button data-view="shaded" aria-pressed="true"><svg><use href="#cube"/></svg>Shaded</button>
+              <button data-view="parts" aria-pressed="false"><svg><use href="#layers"/></svg>Parts</button>
+              <button data-view="wire" aria-pressed="false"><svg><use href="#mesh"/></svg>Wireframe</button>
+            </div>
+            <button class="circle" id="reset-view" title="Reset view" aria-label="Reset airplane view"><svg><use href="#reset"/></svg></button>
+          </div>
+          <span class="drag-hint" hidden><svg><use href="#orbit"/></svg>Drag to rotate</span>
+        </div>
+
+        <div class="story" inert>
+          <article>
+            <span class="kicker">01 · Reference</span>
+            <h2>Read the views</h2>
+            <p>Six images show the same object from different angles. The agent has to work out where the cameras were and how the parts fit together.</p>
+            <div class="references" aria-label="Six reference views from the paper"></div>
+          </article>
+          <article>
+            <span class="kicker">02 · Program</span>
+            <h2>Build by part</h2>
+            <p>Each part gets a name, a builder, and a place in the hierarchy. Change the wingspan in code and the wing tips move with it.</p>
+          </article>
+          <article>
+            <span class="kicker">03 · Geometry</span>
+            <h2>Look under the surface</h2>
+            <p>Blender fits dimensions to the silhouettes. The agent rewrites parts with poor polygon flow and the host checks that the repairs preserve the shape.</p>
+          </article>
+          <small>Illustrative 3D model · <a href="#walkthrough">See measured runs <svg><use href="#down"/></svg></a></small>
+        </div>
+        <a class="scroll-cue" href="#benchmark"><i></i>Explore the benchmark</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="benchmark">
+    <div class="wrap">
+      <div class="bench-intro">
+        <div class="bench-copy">
+          <p class="kicker">01 · Benchmark</p>
+          <h2>Code2Object-Bench</h2>
+          <p class="lede">Can an agent turn images into a Blender program that an artist can edit? We test each object three ways, then run the code and compare the result with the original 3D asset.</p>
+          <button class="inline" data-figure="benchmark_metadata">Difficulty, sources and modeling styles <svg><use href="#expand"/></svg></button>
+        </div>
+        <dl class="stats">
+          <div><dt>artist-authored assets</dt><dd>368</dd></div>
+          <div><dt>reconstruction tasks</dt><dd>1,104</dd></div>
+          <div><dt>evaluation metrics</dt><dd>20</dd></div>
+          <div><dt>categories</dt><dd>11</dd></div>
+          <div><dt>subcategories</dt><dd>40</dd></div>
+          <div><dt>modeling styles</dt><dd>6</dd></div>
+        </dl>
+      </div>
+
+      <div class="bench-stages">
+        <button class="panel" data-figure="benchmark_gallery" aria-haspopup="dialog">
+          <span class="thumbnail"><img loading="lazy" src="assets/img/benchmark_gallery.jpg" width="1800" height="907" alt="Textured objects arranged on a circular platform with counts for all 11 categories"></span>
+          <span class="stage-label">Assets by category <svg><use href="#expand"/></svg></span>
+        </button>
+        <button class="panel" data-figure="final_400_stage" aria-haspopup="dialog">
+          <span class="thumbnail"><img loading="lazy" src="assets/img/final_400_stage.webp" width="1450" height="680" alt="Rows of single-color models including plants, animals, buildings and vehicles"></span>
+          <span class="stage-label">Shape and surface detail <svg><use href="#expand"/></svg></span>
+        </button>
+      </div>
+
+      <div class="bench-panels">
+        <div class="panel task-card">
+          <div class="panel-head">
+            <h3>Task inputs</h3>
+            <div class="segmented" role="group" aria-label="Task inputs">
+              <button data-task="multi" aria-pressed="true">Multi-view</button>
+              <button data-task="single" aria-pressed="false">Single-view</button>
+              <button data-task="clay" aria-pressed="false">Clay</button>
+            </div>
+          </div>
+          <div class="task-images" aria-live="polite"></div>
+          <p id="task-text"></p>
+        </div>
+        <div class="panel metrics">
+          <div class="panel-head"><h3>What gets measured</h3><button class="inline" data-figure="mesh_metrics">Mesh examples <svg><use href="#expand"/></svg></button></div>
+          <details class="fid" name="metrics" open>
+            <summary>Geometric fidelity <span>7 metrics</span></summary>
+            <p>How closely does the shape match the original mesh?</p>
+            <p class="metric-list">CD ↓ · F@0.01 ↑ · HD ↓ · VIOU ↑ · SIOU ↑ · NC ↑ · SigLIP ↑</p>
+          </details>
+          <details class="mesh" name="metrics">
+            <summary>Mesh quality <span>5 metrics</span></summary>
+            <p>Do faces point outwards, form regular loops, and preserve the object’s structure?</p>
+            <p class="metric-list">TS ↑ · ΔCC ↓ · Wiring ↑ · Structure ↑ · Inward ↓</p>
+          </details>
+          <details class="code" name="metrics">
+            <summary>Code quality <span>5 metrics</span></summary>
+            <p>Can the program rebuild the object and keep parts connected as dimensions and joint angles change?</p>
+            <p class="metric-list">Source ↑ · Build ↑ · Edits ↑ · Tasks ↑ · Judge ↑</p>
+          </details>
+          <details class="cost" name="metrics">
+            <summary>Efficiency <span>3 metrics</span></summary>
+            <p>How much does each reconstruction cost in dollars, model tokens, and elapsed time?</p>
+            <p class="metric-list">Cost ↓ · Tokens ↓ · Time ↓</p>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="harness">
+    <div class="wrap">
+      <p class="kicker">02 · Method</p>
+      <h2>Code2Object-Harness</h2>
+      <p class="lede">One model plans the object and writes the Blender code. A Python controller measures the geometry, fits the dimensions, and decides which repairs to keep.</p>
+      <div class="method">
+        <div class="method-map paper-grid panel">
+          <div class="method-steps" role="group" aria-label="Harness stage">
+            <button data-stage="plan" aria-pressed="true"><span>01</span>Plan</button>
+            <button data-stage="parts" aria-pressed="false"><span>02</span>Draft</button>
+            <button data-stage="fit" aria-pressed="false"><span>03</span>Fit</button>
+            <button data-stage="repair" aria-pressed="false"><span>04</span>Repair</button>
+            <button data-stage="output" aria-pressed="false"><span>05</span>Export</button>
+          </div>
+          <img id="stage-image" loading="lazy" src="assets/objects/plan.webp" alt="Airplane with individually marked parts">
+          <button class="inline" data-figure="framework"><svg><use href="#expand"/></svg> Full pipeline</button>
+          <button class="inline" data-figure="teaser">Project overview <svg><use href="#expand"/></svg></button>
+        </div>
+        <div class="panel stage-notes" aria-live="polite">
+          <span class="micro" id="stage-role"></span>
+          <h3 id="stage-title"></h3>
+          <p id="stage-description"></p>
+          <dl id="stage-facts"></dl>
+        </div>
+      </div>
+      <p class="footnote">An optional skill library, S1, gives the coding agent reusable modeling rules distilled from previous runs. <a href="#ablations">See the ablations</a>.</p>
+    </div>
+  </section>
+
+  <section class="section" id="walkthrough">
+    <div class="wrap">
+      <p class="kicker">03 · Walkthrough</p>
+      <h2>From the first part to the final mesh</h2>
+      <p class="lede">Replay two recorded runs. Scrub through the builds to see how each change affects the shape and the quality of the mesh.</p>
+      <div class="run-select" id="build">
+        <div class="segmented" role="group" aria-label="Recorded run">
+          <button data-run="raygun" aria-pressed="true">Ray gun</button>
+          <button data-run="stage" aria-pressed="false">Concert stage</button>
+        </div>
+        <span class="micro" id="run-model"></span>
+      </div>
+      <div class="run-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h3 id="run-step"></h3>
+            <button id="open-model" class="inline" hidden><svg><use href="#cube"/></svg>View 3D</button>
+            <span class="micro" id="pending-model">3D model soon</span>
+          </div>
+          <div id="run-image" class="paper-grid">
+            <img id="frame" alt="" loading="lazy" width="780" height="780">
+          </div>
+          <div class="player">
+            <button id="replay" class="circle primary" aria-label="Replay run"><svg><use href="#play"/></svg></button>
+            <button id="previous" aria-label="Previous step"><svg><use href="#prev"/></svg></button>
+            <input type="range" min="1" step="1" id="timeline" aria-label="Build step">
+            <button id="forward" aria-label="Next step"><svg><use href="#next"/></svg></button>
+            <output for="timeline" id="progress"></output>
+          </div>
+        </div>
+        <div class="panel trace">
+          <div class="panel-head"><h3>Benchmark scores</h3><span class="micro">0 – 100</span></div>
+          <div class="readings">
+            <div class="fid">Fidelity <strong id="fid-score"></strong></div>
+            <div class="mesh">Mesh quality <strong id="mesh-score"></strong></div>
+          </div>
+          <svg id="score-plot" viewBox="0 0 490 162" role="img" aria-label="Fidelity and mesh quality over each step"></svg>
+          <div class="step-info" aria-live="polite"><h3 id="step-title"></h3><p id="step-description"></p></div>
+          <div class="text-links">
+            <button id="steps-sheet">All steps</button><button id="repair-sheet">Repair close-ups</button>
+          </div>
+        </div>
+      </div>
+      <p class="footnote">These are two selected examples. The benchmark scores each saved state independently of the checks used during repair.</p>
+    </div>
+  </section>
+
+  <section class="section" id="results">
+    <div class="wrap">
+      <p class="kicker">04 · Results</p>
+      <h2>How the models compare</h2>
+      <p class="lede">A close match in shape can hide fragile code. On the multi-view task, Gemini 4 Argon ranks second in fidelity and ninth in code quality. Claude Opus 5.5 leads on code.</p>
+      <div class="results-toolbar" id="ablations">
+        <div class="segmented" role="group" aria-label="Results table">
+          <button data-table="mv" aria-pressed="true">Multi-view</button>
+          <button data-table="sv" aria-pressed="false">Single-view</button>
+          <button data-table="clay" aria-pressed="false">Clay</button>
+          <button data-table="native" aria-pressed="false">Native 3D</button>
+          <button data-table="harness" aria-pressed="false">Harness</button>
+          <button data-table="ablation" aria-pressed="false">Ablations</button>
+        </div>
+      </div>
+      <div class="panel leaderboard">
+        <div class="panel-head">
+          <h3 id="table-title"></h3>
+          <div class="segmented" id="backbones" role="group" aria-label="Harness model" hidden>
+            <button data-backbone="sol" aria-pressed="true">GPT-6.1 Sol</button>
+            <button data-backbone="opus" aria-pressed="false">Claude Opus 5.5</button>
+          </div>
+          <span class="micro" id="sort-hint">Select a column to sort</span>
+        </div>
+        <div class="table-scroll" role="region" aria-label="Scrollable results table" tabindex="0">
+          <table aria-labelledby="table-title" aria-describedby="table-note">
+            <thead></thead><tbody></tbody>
+          </table>
+        </div>
+        <p id="table-note"></p>
+      </div>
+      <div class="comparisons" id="findings">
+        <article>
+          <h3>What changes with one view?</h3>
+          <p>Claude Fable 5.2 scores <b class="fid">65.03</b> in fidelity, ahead of TRELLIS.2 at <b>62.48</b>. The coding agents score higher on quad edge flow, while native generators score higher on structural health.</p>
+          <button class="inline" data-figure="native_3d_comparison">Inspect the wireframes <svg><use href="#up-right"/></svg></button>
+        </article>
+        <article>
+          <h3>What does the harness save?</h3>
+          <p>With six views, the harness uses <b class="code">42% fewer tokens</b> on Sol and <b class="code">64% fewer</b> on Opus. Both gain fidelity and mesh quality. More output and less cache reuse raise API costs to 2.8× and 2.1× respectively.</p>
+          <button class="inline" data-figure="cost_efficiency">Explore cost and quality <svg><use href="#up-right"/></svg></button>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="gallery">
+    <div class="wrap">
+      <p class="kicker">05 · Gallery</p>
+      <h2>Reconstructions up close</h2>
+      <p class="lede">Compare proportions, repeated details, and polygon flow across models. Open any figure to zoom in.</p>
+      <div class="segmented" role="group" aria-label="Gallery collection" id="gallery-tabs">
+        <button data-collection="highlights" aria-pressed="true">Highlights</button>
+        <button data-collection="tasks" aria-pressed="false">By task</button>
+        <button data-collection="harness" aria-pressed="false">Harness</button>
+        <button data-collection="errors" aria-pressed="false">Failure modes</button>
+      </div>
+      <div class="gallery-grid" id="f2"></div>
+    </div>
+  </section>
+
+  <section class="section" id="cite">
+    <div class="wrap cite-grid">
+      <div>
+        <p class="kicker">06 · Citation</p>
+        <h2>Cite Code2Object</h2>
+        <p class="lede">If you use the benchmark or the harness in your research, please cite our technical report.</p>
+        <a class="pill primary" href="assets/Code2Object.pdf" target="_blank" rel="noopener"><svg><use href="#document"/></svg>Paper <small>PDF</small></a>
+      </div>
+      <div class="panel citation">
+        <div class="panel-head"><h3>BibTeX</h3><button class="inline" id="copy-bib"><svg><use href="#copy"/></svg><span aria-live="polite">Copy</span></button></div>
+        <pre id="bibtex">@article{xiao2026code2object,
+  title   = {{Code2Object}: Benchmarking and Harnessing Agentic 3D Code Generation},
+  author  = {Xiao, Qinfeng and Jiang, Chenhan and Li, Wenyi and Zhang, Xinyuan and Yang, Bo and Yick, Kit-lun and Guan, Yirui and Wang, Lifu and Chen, Xiaoxue and Tang, Song and Lin, Jiaxin and Chen, Rui},
+  journal = {Technical Report},
+  year    = {2026}
+}</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="assets/img/c2o_icon.png" alt="" width="26" height="26">Code2Object</a>
+    <span>© 2026 Code2Object authors</span>
+    <span>Design inspired by <a href="https://alaya-lab.github.io/AgentAssemble/" target="_blank" rel="noopener">AgentAssemble</a></span>
+  </div>
+</footer>
+
+<dialog id="figure" aria-labelledby="figure-title">
+  <div class="panel-head">
+    <h3 id="figure-title"></h3>
+    <button id="enlarge" class="inline"><svg><use href="#expand"/></svg><span>Zoom in</span></button>
+    <button class="circle" data-close aria-label="Close figure"><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="figure-body"><img alt=""></div>
+  <p id="caption"></p>
+</dialog>
+<dialog id="model" aria-labelledby="model-title">
+  <div class="panel-head"><h3 id="model-title"></h3><button class="circle" data-close aria-label="Close model"><svg><use href="#close"/></svg></button></div>
+  <div class="paper-grid"><canvas tabindex="0" aria-label="Drag or use arrow keys to rotate the model"></canvas></div>
+  <p role="status"></p>
+</dialog>
+</body>
+</html>
