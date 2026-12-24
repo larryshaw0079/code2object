@@ -1,7 +1,7 @@
 // Fill these slots at release. Model paths are relative to docs/index.html.
 // Use self-contained .glb exports, e.g. "assets/models/stage.glb".
 const releases = {
-  code: '',
+  code: 'https://github.com/larryshaw0079/code2object',
   dataset: '',
   models: { raygun: '', stage: '' }
 };

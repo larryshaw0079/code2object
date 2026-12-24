@@ -9,7 +9,8 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Code2Object: Benchmarking and Harnessing Agentic 3D Code Generation">
   <meta property="og:description" content="Explore 1,104 reconstruction tasks and follow two agents as they build, fit, and repair 3D objects in Blender.">
-  <meta property="og:image" content="https://code2object.github.io/assets/img/teaser.png">
+  <meta property="og:url" content="https://larryshaw0079.github.io/code2object/">
+  <meta property="og:image" content="https://larryshaw0079.github.io/code2object/assets/img/teaser.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/img/c2o_icon.png">
   <script>
@@ -109,7 +110,7 @@
             <p class="notes"><span><sup>*</sup>Equal contribution</span> <span><sup>†</sup>Corresponding authors</span> <span><sup>‡</sup>Project leader</span></p>
           </div>
           <div class="resources">
-            <a class="pill primary" href="assets/Code2Object.pdf" target="_blank" rel="noopener"><svg><use href="#document"/></svg>Paper <small>PDF</small></a>
+            <a class="pill primary" href="https://arxiv.org/pdf/2612.39734" target="_blank" rel="noopener"><svg><use href="#document"/></svg>Paper <small>PDF</small></a>
             <!-- Release links are configured at the top of assets/site.js. -->
             <a class="pill" data-release="code" aria-disabled="true"><svg><use href="#source"/></svg>Code <small>Soon</small></a>
             <a class="pill" data-release="dataset" aria-disabled="true"><svg><use href="#data"/></svg>Dataset <small>Soon</small></a>
@@ -122,8 +123,8 @@
 
         <div class="aircraft">
           <div class="viewport">
-            <img id="poster" src="assets/objects/aircraft-shaded.webp" fetchpriority="high" alt="Illustration of a blue procedural airplane">
-            <canvas id="plane" hidden tabindex="0" aria-label="Illustrative procedural airplane. Drag or use arrow keys to rotate. Press Home to reset."></canvas>
+            <img id="poster" src="assets/objects/aircraft-shaded.webp" fetchpriority="high" alt="Olive-green propeller airplane with a red nose">
+            <canvas id="plane" hidden tabindex="0" aria-label="Olive-green propeller airplane. Drag or use arrow keys to rotate. Press Home to reset."></canvas>
             <svg class="leaders" aria-hidden="true"></svg>
           </div>
           <div class="viewer-tools" hidden>
@@ -154,7 +155,7 @@
             <h2>Look under the surface</h2>
             <p>Blender fits dimensions to the silhouettes. The agent rewrites parts with poor polygon flow and the host checks that the repairs preserve the shape.</p>
           </article>
-          <small>Illustrative 3D model · <a href="#walkthrough">See measured runs <svg><use href="#down"/></svg></a></small>
+          <small>Code2Object-Harness reconstruction · <a href="#walkthrough">See measured runs <svg><use href="#down"/></svg></a></small>
         </div>
         <a class="scroll-cue" href="#benchmark"><i></i>Explore the benchmark</a>
       </div>
@@ -374,15 +375,18 @@
         <p class="kicker">06 · Citation</p>
         <h2>Cite Code2Object</h2>
         <p class="lede">If you use the benchmark or the harness in your research, please cite our technical report.</p>
-        <a class="pill primary" href="assets/Code2Object.pdf" target="_blank" rel="noopener"><svg><use href="#document"/></svg>Paper <small>PDF</small></a>
+        <a class="pill primary" href="https://arxiv.org/pdf/2612.39734" target="_blank" rel="noopener"><svg><use href="#document"/></svg>Paper <small>PDF</small></a>
       </div>
       <div class="panel citation">
         <div class="panel-head"><h3>BibTeX</h3><button class="inline" id="copy-bib"><svg><use href="#copy"/></svg><span aria-live="polite">Copy</span></button></div>
-        <pre id="bibtex">@article{xiao2026code2object,
-  title   = {{Code2Object}: Benchmarking and Harnessing Agentic 3D Code Generation},
-  author  = {Xiao, Qinfeng and Jiang, Chenhan and Li, Wenyi and Zhang, Xinyuan and Yang, Bo and Yick, Kit-lun and Guan, Yirui and Wang, Lifu and Chen, Xiaoxue and Tang, Song and Lin, Jiaxin and Chen, Rui},
-  journal = {Technical Report},
-  year    = {2026}
+        <pre id="bibtex">@misc{xiao2026code2object,
+  title         = {{Code2Object}: Benchmarking and Harnessing Agentic 3D Code Generation},
+  author        = {Xiao, Qinfeng and Jiang, Chenhan and Li, Wenyi and Zhang, Xinyuan and Yang, Bo and Yick, Kit-lun and Guan, Yirui and Wang, Lifu and Chen, Xiaoxue and Tang, Song and Lin, Jiaxin and Chen, Rui},
+  year          = {2026},
+  eprint        = {2612.39734},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2612.39734}
 }</pre>
       </div>
     </div>
